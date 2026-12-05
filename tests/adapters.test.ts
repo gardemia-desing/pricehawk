@@ -5,7 +5,7 @@ import { parseAliExpress } from "../src/adapters/aliexpress.js";
 import { parseAmazon } from "../src/adapters/amazon.js";
 import { parsePrice } from "../src/adapters/base.js";
 import { parseProductHtml } from "../src/adapters/jsonld.js";
-import { snapshotFromShopify } from "../src/adapters/shopify.js";
+import { cleanType, snapshotFromShopify } from "../src/adapters/shopify.js";
 
 const fixture = (name: string) => readFileSync(join(__dirname, "fixtures", name), "utf8");
 
@@ -34,6 +34,10 @@ describe("shopify", () => {
 
   it("marks a product sold out when every variant is unavailable", () => {
     expect(snaps[1].available).toBe(false);
+  });
+
+  it("cleans hierarchical product types", () => {
+    expect(cleanType("Multi-Ports ## Hubs & Adapters")).toBe("Multi-Ports & Hubs & Adapters");
   });
 
   it("drops a compare-at price that is not above the price", () => {

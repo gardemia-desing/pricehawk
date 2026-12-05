@@ -112,6 +112,9 @@ describe("Scout", () => {
     diffCatalog(ctx.db, b, [snap("3", "Pet Water Fountain 2L Quiet", 37)], { priceChangeThresholdPct: 3, baseline: true });
     const c = findCandidates(ctx);
     expect(c[0].stores).toEqual(["A", "B"]);
+    const c2 = ctx.db.addStore("C", "https://c.example", "shopify");
+    diffCatalog(ctx.db, c2, [snap("4", "Pet Water Fountain 2L Smart Wifi", 189)], { priceChangeThresholdPct: 3, baseline: true });
+    expect(findCandidates(ctx)[0].maxPrice).toBe(40); // the $189 one is a different product tier
     const r = await runScout(ctx);
     expect(r.events).toBe(1);
   });

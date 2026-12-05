@@ -69,9 +69,15 @@ export function findCandidates(ctx: Pick<AgentContext, "db">, days = 14): Candid
 
   // Cluster similar titles across different stores (simple single-link clustering).
   const toks = new Map(products.map((p) => [p.id, tokens(p.title)]));
+  // A product joins a group only if it matches every member closely and sits in a similar
+  // price band, so "USB-C adapter" ($9) and "USB-C dock" ($179) don't end up together.
   const groups: Product[][] = [];
+  const priceOk = (a: Product, b: Product) =>
+    a.price == null || b.price == null || Math.max(a.price, b.price) / Math.max(0.01, Math.min(a.price, b.price)) <= 2.5;
   for (const p of products) {
-    const g = groups.find((grp) => grp.some((q) => similarity(toks.get(q.id)!, toks.get(p.id)!) >= 0.5));
+    const g = groups.find((grp) =>
+      grp.every((q) => similarity(toks.get(q.id)!, toks.get(p.id)!) >= 0.5 && priceOk(p, q)),
+    );
     if (g) g.push(p);
     else groups.push([p]);
   }

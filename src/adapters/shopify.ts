@@ -23,6 +23,11 @@ interface ShopifyVariant {
   available?: boolean;
 }
 
+/** Some themes encode hierarchy as "Hubs ## Adapters"; show it as "Hubs & Adapters". */
+export function cleanType(t: unknown): string {
+  return String(t ?? "").replace(/\s*#{2,}\s*/g, " & ").replace(/\s+/g, " ").trim();
+}
+
 export function snapshotFromShopify(prod: any, store: string, currency = "USD"): ProductSnapshot {
   const variants: ShopifyVariant[] = prod.variants ?? [];
   const priced = variants
@@ -51,7 +56,7 @@ export function snapshotFromShopify(prod: any, store: string, currency = "USD"):
     available,
     image,
     vendor: prod.vendor ?? null,
-    productType: prod.product_type || prod.type || null,
+    productType: cleanType(prod.product_type || prod.type) || null,
     tags,
     publishedAt: prod.published_at ?? prod.created_at ?? null,
   };
