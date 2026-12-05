@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/st9ven/pricehawk/actions"><img src="https://github.com/st9ven/pricehawk/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/pricehawk"><img src="https://img.shields.io/npm/v/pricehawk?color=1C2430" alt="npm"></a>
   <img src="https://img.shields.io/badge/license-MIT-1C2430" alt="MIT">
   <img src="https://img.shields.io/badge/runs%20on-Claude%20Code-F2B705" alt="Runs on Claude Code">
   <img src="https://img.shields.io/badge/node-%3E%3D18-1C2430" alt="Node 18+">
@@ -27,7 +28,7 @@ Selling online means checking a dozen tabs every morning. Did a competitor cut p
 **Pricehawk does those checks for you.** A small crew of agents runs on a schedule, notices what changed and writes you a short brief with the one thing to fix first. You stay in control: it never changes your store or buys anything.
 
 ```bash
-npx github:st9ven/pricehawk demo
+npx pricehawk demo
 ```
 
 That opens the dashboard with three weeks of activity from three fictional stores. No store, API key or setup needed.
@@ -89,11 +90,11 @@ The installer checks for Node.js 18+ (and offers to install it), then opens a se
 **Already have Node?** Skip the installer:
 
 ```bash
-npx github:st9ven/pricehawk demo   # sample data, no setup
-npx github:st9ven/pricehawk run    # your crew + dashboard at http://localhost:5555
+npx pricehawk demo   # sample data, no setup
+npx pricehawk run    # your crew + dashboard at http://localhost:5555
 ```
 
-**Prefer the terminal, or Claude Code?** `npx github:st9ven/pricehawk setup` runs a guided setup in the terminal. Or clone the repo, open `claude` inside it and say **"set up Pricehawk for me"**.
+**Prefer the terminal, or Claude Code?** `npx pricehawk setup` runs a guided setup in the terminal. Or clone the repo, open `claude` inside it and say **"set up Pricehawk for me"**.
 
 ### Commands
 

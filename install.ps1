@@ -7,7 +7,7 @@
 #   3. Starts Pricehawk, which opens the setup page in your browser.
 
 $ErrorActionPreference = "Stop"
-$Package = "github:st9ven/pricehawk"
+$Package = "pricehawk@latest"
 
 function Write-Hawk($msg) { Write-Host "  $msg" }
 Write-Host ""

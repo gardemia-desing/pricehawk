@@ -21,7 +21,7 @@ Vender online significa revisar una docena de pestañas cada mañana. ¿La compe
 **Pricehawk hace esas revisiones por ti.** Un equipo pequeño de agentes trabaja con un horario, detecta qué cambió y te escribe un resumen corto con lo primero que tienes que arreglar. Tú tienes el control: nunca cambia tu tienda ni compra nada.
 
 ```bash
-npx github:st9ven/pricehawk demo
+npx pricehawk demo
 ```
 
 Eso abre el dashboard con tres semanas de actividad de tres tiendas ficticias. No necesitas tienda, API key ni configuración.
@@ -61,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/st9ven/pricehawk/master/install.sh 
 
 El instalador revisa que tengas Node.js 18+ (y te ofrece instalarlo) y abre en tu navegador una página de configuración: tu nicho, tu competencia y los productos a vigilar. En Windows también crea un acceso directo en el escritorio.
 
-¿Ya tienes Node? `npx github:st9ven/pricehawk demo` para ver el demo, o `npx github:st9ven/pricehawk run` para empezar.
+¿Ya tienes Node? `npx pricehawk demo` para ver el demo, o `npx pricehawk run` para empezar.
 
 ¿Prefieres Claude Code? Clona el repo, abre `claude` dentro y escribe **"configura Pricehawk por mí"**.
 

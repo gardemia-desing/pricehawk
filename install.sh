@@ -7,7 +7,7 @@
 #   2. Starts Pricehawk, which opens the setup page in your browser.
 set -euo pipefail
 
-PACKAGE="github:st9ven/pricehawk"
+PACKAGE="pricehawk@latest"
 say() { printf '  %s\n' "$1"; }
 
 printf '\n  \033[38;5;214mpricehawk installer\033[0m\n\n'
