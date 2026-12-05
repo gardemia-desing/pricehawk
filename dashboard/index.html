@@ -150,6 +150,27 @@
   .empty strong { display: block; color: var(--ink); font: 700 18px var(--display); margin-bottom: 4px; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
+  /* setup */
+  .setup { max-width: 760px; margin: 0 auto; }
+  .setup .intro { font: 800 clamp(28px, 4vw, 40px)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 10px; }
+  .step { display: grid; grid-template-columns: 36px 1fr; gap: 16px; padding: 26px 0; border-top: 1px solid var(--line); }
+  .step .num { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 15px var(--display); }
+  .step.done .num { background: var(--ink); color: var(--eye); }
+  .step h2 { margin-bottom: 4px; }
+  .step p { margin: 0 0 12px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .fields label, .setup label { display: grid; gap: 4px; font-size: 13px; color: var(--slate); }
+  .setup input, .setup select, .setup textarea { border: 1px solid var(--line); background: var(--card); border-radius: var(--radius-s); padding: 9px 11px; width: 100%; }
+  .setup textarea { min-height: 96px; resize: vertical; font: 14px/1.5 var(--body); }
+  .result { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+  .result .ok::before { content: "✓ "; color: var(--gain); font-weight: 700; }
+  .result .no::before { content: "✗ "; color: var(--loss); font-weight: 700; }
+  .result .no { color: var(--loss); }
+  .brain { border-radius: var(--radius-l); padding: 16px 18px; border: 1px solid var(--line); background: var(--card); }
+  .brain.on { border-color: #BFE3CF; background: var(--gain-soft); }
+  .brain code { background: #EDEFEA; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  .row-actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .link-btn { background: none; border: 0; color: var(--slate); text-decoration: underline; cursor: pointer; padding: 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -162,6 +183,7 @@
   <span class="status"><span class="pulse" id="pulse"></span><span id="status-text">Connecting…</span></span>
   <span class="spacer"></span>
   <span class="demo-flag" id="demo-flag" hidden>Demo data from fictional stores</span>
+  <button class="btn ghost" id="setup-btn" type="button" hidden>Setup</button>
   <button class="btn" id="run-btn" type="button">Check now</button>
 </header>
 
@@ -175,6 +197,74 @@
 </nav>
 
 <main>
+  <!-- SETUP -->
+  <section data-panel="setup" hidden>
+    <div class="setup">
+      <h1 class="intro">Let's set up your crew.</h1>
+      <p class="muted">A few quick steps. No store needed: you can watch competitors and test "what if I sold this" numbers before you sell anything.</p>
+
+      <div class="step" id="step-1">
+        <div class="num" aria-hidden="true">1</div>
+        <div>
+          <h2>What do you sell?</h2>
+          <p class="muted">Or what you'd like to sell. The Scout uses it to judge which products fit you.</p>
+          <form id="setup-profile">
+            <div class="fields">
+              <label style="grid-column: 1 / -1">Your niche<input name="niche" placeholder="e.g. phone accessories, pet products, home fitness" required></label>
+              <label>Currency<select name="currency"></select></label>
+              <label>Language for briefs<select name="language">
+                <option value="en">English</option><option value="es">Español</option><option value="pt">Português</option>
+                <option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></label>
+              <label>Minimum margin you accept (%)<input name="minMarginPct" type="number" min="0" max="90" step="1" value="25"></label>
+            </div>
+            <div class="row-actions"><button class="btn" type="submit">Save and continue</button></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="step" id="step-2">
+        <div class="num" aria-hidden="true">2</div>
+        <div>
+          <h2>Who are your competitors?</h2>
+          <p class="muted">Paste 2 to 5 store addresses, one per line. Shopify stores work out of the box (most online brands use it).</p>
+          <form id="setup-stores">
+            <textarea name="urls" placeholder="competitor-one.com&#10;competitor-two.com" aria-label="Competitor store addresses"></textarea>
+            <div class="row-actions"><button class="btn" type="submit">Add stores</button><button class="link-btn" type="button" data-skip="3">Skip for now</button></div>
+          </form>
+          <ul class="result" id="store-results"></ul>
+        </div>
+      </div>
+
+      <div class="step" id="step-3">
+        <div class="num" aria-hidden="true">3</div>
+        <div>
+          <h2>Which products should it guard?</h2>
+          <p class="muted">Paste a supplier link (AliExpress or any product page) and the price you sell it at, or would sell it at. No link? Type a name and the cost.</p>
+          <form id="setup-product">
+            <div class="fields">
+              <label style="grid-column: 1 / -1">Supplier link or product name<input name="supplier" placeholder="https://www.aliexpress.com/item/…" required></label>
+              <label>Your price<input name="sellPrice" type="number" step="0.01" min="0.01" required></label>
+              <label>Cost (optional with a link)<input name="supplierCost" type="number" step="0.01" min="0"></label>
+              <label>Shipping per unit<input name="shippingCost" type="number" step="0.01" min="0" value="0"></label>
+              <label>Ad spend per sale<input name="adCost" type="number" step="0.01" min="0" value="0"></label>
+            </div>
+            <div class="row-actions"><button class="btn" type="submit">Add product</button><span class="muted" style="font-size:13px">Add as many as you like.</span></div>
+          </form>
+          <ul class="result" id="product-results"></ul>
+        </div>
+      </div>
+
+      <div class="step" id="step-4">
+        <div class="num" aria-hidden="true">4</div>
+        <div>
+          <h2>Start watching</h2>
+          <div class="brain" id="brain-box"></div>
+          <div class="row-actions"><button class="btn" id="setup-finish" type="button">Start the crew</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- TODAY -->
   <section data-panel="today">
     <div class="sighting">
@@ -366,6 +456,7 @@ async function refreshOverview() {
   $("#status-text").textContent = o.demo ? "Demo mode" : `${o.running ? "Crew working" : "Crew online"}, brain: ${o.brain}`;
   $("#pulse").classList.toggle("off", o.demo);
   $("#demo-flag").hidden = !o.demo;
+  $("#setup-btn").hidden = o.demo;
   $("#run-btn").disabled = o.demo || o.running;
   $("#run-btn").textContent = o.running ? "Checking…" : "Check now";
   const n = $("#needs-count"); n.hidden = !o.counts.needsYou; n.textContent = o.counts.needsYou;
@@ -377,7 +468,7 @@ async function refreshOverview() {
     $("#brief-meta").textContent = `Brief written ${when(o.brief.ts)} from ${Object.values(o.brief.detail?.counts || {}).reduce((a, b) => a + b, 0)} things the crew noticed.`;
   } else if (!o.counts.stores && !o.counts.watch) {
     $("#headline").textContent = "Give the hawk something to watch.";
-    $("#brief-body").innerHTML = `<p>Add a competitor store in <a href="#competitors" data-goto="competitors">Competitors</a>, or a product you sell (or want to sell) in <a href="#margins" data-goto="margins">Margins</a>. The crew checks them on a schedule and writes you a brief here.</p>`;
+    $("#brief-body").innerHTML = `<p><a href="#setup" data-goto="setup">Run the 2-minute setup</a> to add competitors and products. The crew checks them on a schedule and writes you a brief here.</p>`;
     $("#brief-meta").textContent = "";
   } else {
     $("#headline").textContent = "Watching. The first brief arrives after the next check.";
@@ -500,10 +591,96 @@ async function loadActivity() {
   $("#log").innerHTML = lines.length ? lines.map((l) => esc(l).replace(/(Decision: .*)/, '<span class="dec">$1</span>').replace(/(✓.*)/, '<span class="ok">$1</span>').replace(/(✗.*)/, '<span class="bad">$1</span>')).join("\n").replace(/\n/g, "<br>") : "The crew hasn't run yet.";
 }
 
-const loaders = { today: refreshOverview, needs: loadNeeds, competitors: loadStores, margins: loadWatch, opportunities: loadOpps, activity: loadActivity };
+const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "MXN", "BRL", "COP", "ARS", "CLP", "PEN", "CRC", "INR", "JPY"];
+async function loadSetup() {
+  const st = await api("/api/settings");
+  const f = $("#setup-profile");
+  f.currency.innerHTML = CURRENCIES.map((c) => `<option ${c === st.currency ? "selected" : ""}>${c}</option>`).join("");
+  f.niche.value = st.niche || "";
+  f.language.value = st.language || (navigator.language || "en").slice(0, 2);
+  if (![...f.language.options].some((o) => o.value === f.language.value)) f.language.value = "en";
+  f.minMarginPct.value = st.minMarginPct ?? 25;
+  $("#step-1").classList.toggle("done", !!st.niche);
+  const o = state.overview || (await api("/api/overview"));
+  $("#step-2").classList.toggle("done", o.counts.stores > 0);
+  $("#step-3").classList.toggle("done", o.counts.watch > 0);
+  const box = $("#brain-box");
+  if (o.brainMode === "off") {
+    box.className = "brain";
+    box.innerHTML = `<strong>Pricehawk works without AI.</strong> It will track prices, stock and margins and rank opportunities with simple rules.
+      <p style="margin:8px 0 0">To get written briefs and smarter picks on the Claude plan you already have: install <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, run <code>claude</code> once to sign in, then restart Pricehawk.</p>`;
+  } else {
+    box.className = "brain on";
+    box.innerHTML = `<strong>✓ Claude is connected</strong> (${esc(o.brain)}). Your crew will write briefs and judge opportunities in your language.`;
+  }
+}
+$("#setup-profile").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(ev.target));
+  try {
+    await api("/api/settings", { method: "POST", body: { niche: f.niche, currency: f.currency, language: f.language, minMarginPct: Number(f.minMarginPct) } });
+    $("#step-1").classList.add("done");
+    $("#step-2").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    $("#setup-stores").urls.focus();
+  } catch (e) { toast(e.message); }
+};
+$("#setup-stores").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const urls = ev.target.urls.value.split(/[\s,]+/).map((u) => u.trim()).filter(Boolean);
+  if (!urls.length) return toast("Paste at least one store address");
+  const btn = ev.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Checking stores…";
+  const out = $("#store-results");
+  for (const url of urls) {
+    const li = document.createElement("li"); li.textContent = `${url}: checking…`; out.append(li);
+    try { const st = await api("/api/stores", { method: "POST", body: { url } }); li.className = "ok"; li.textContent = `${st.name} added (${st.platform})`; }
+    catch (e) { li.className = "no"; li.textContent = `${url}: ${e.message}`; }
+  }
+  btn.disabled = false; btn.textContent = "Add stores"; ev.target.reset();
+  if ($$("#store-results .ok").length) $("#step-2").classList.add("done");
+  refreshOverview();
+};
+$("#setup-product").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(ev.target));
+  const isUrl = /^https?:\/\//.test(f.supplier) || /\.[a-z]{2,}\//i.test(f.supplier);
+  const body = { supplierUrl: isUrl ? f.supplier : null, name: isUrl ? undefined : f.supplier, sellPrice: Number(f.sellPrice), shippingCost: Number(f.shippingCost || 0), adCost: Number(f.adCost || 0) };
+  if (f.supplierCost) body.supplierCost = Number(f.supplierCost);
+  if (!isUrl && !f.supplierCost) return toast("Without a link, add the cost so the margin can be calculated");
+  const btn = ev.target.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Reading supplier…";
+  try {
+    const w = await api("/api/watch", { method: "POST", body });
+    const list = await api("/api/watch");
+    const v = list.find((x) => x.id === w.id);
+    const li = document.createElement("li"); li.className = "ok";
+    li.textContent = `${w.name}: cost ${money(w.supplierCost)}, margin ${v ? v.margin.marginPct : "?"}%`;
+    $("#product-results").append(li);
+    $("#step-3").classList.add("done");
+    ev.target.reset(); ev.target.shippingCost.value = 0; ev.target.adCost.value = 0;
+  } catch (e) {
+    const li = document.createElement("li"); li.className = "no";
+    li.textContent = `${e.message}${isUrl ? " Tip: type the cost yourself and try again." : ""}`;
+    $("#product-results").append(li);
+  }
+  btn.disabled = false; btn.textContent = "Add product";
+  refreshOverview();
+};
+$$("[data-skip]").forEach((b) => (b.onclick = () => $(`#step-${b.dataset.skip}`).scrollIntoView({ behavior: "smooth", block: "start" })));
+$("#setup-finish").onclick = async () => {
+  const o = await api("/api/overview");
+  if (!o.counts.stores && !o.counts.watch) return toast("Add at least one competitor or one product first");
+  await api("/api/run", { method: "POST" }).catch(() => {});
+  toast("The crew is checking everything now. The first check saves a baseline; changes show up from the next one.");
+  show("today");
+};
+$("#setup-btn").onclick = () => show("setup");
+
+const loaders = { setup: loadSetup, today: refreshOverview, needs: loadNeeds, competitors: loadStores, margins: loadWatch, opportunities: loadOpps, activity: loadActivity };
 function show(tab) {
   $$("nav [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   $$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  $("nav").hidden = tab === "setup" && !(state.overview?.counts.stores || state.overview?.counts.watch);
   if (location.hash !== `#${tab}`) history.replaceState(null, "", `#${tab}`);
   loaders[tab]().catch((e) => toast(e.message));
 }
@@ -513,7 +690,12 @@ $("#run-btn").onclick = async () => {
   catch (e) { toast(e.message); }
 };
 
-refreshOverview().then(() => show((location.hash || "#today").slice(1) in loaders ? location.hash.slice(1) : "today")).catch((e) => { $("#status-text").textContent = "Can't reach Pricehawk. Is it running?"; });
+refreshOverview().then(() => {
+  const o = state.overview;
+  const firstRun = !o.demo && !o.counts.stores && !o.counts.watch;
+  const wanted = location.hash.slice(1);
+  show(firstRun ? "setup" : wanted in loaders ? wanted : "today");
+}).catch((e) => { $("#status-text").textContent = "Can't reach Pricehawk. Is it running?"; });
 window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t in loaders) show(t); });
 setInterval(() => { refreshOverview().catch(() => {}); }, 30_000);
 </script>

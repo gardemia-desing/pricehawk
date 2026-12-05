@@ -57,7 +57,7 @@ export class Fetcher {
         if (e instanceof FetchError && !String(e.message).match(/HTTP (429|5\d\d)/)) throw e;
         err = e;
       }
-      await sleep(2 ** attempt * 2000);
+      if (attempt < retries) await sleep(2 ** attempt * 2000);
     }
     throw new FetchError(err instanceof Error ? err.message : String(err));
   }
@@ -66,8 +66,8 @@ export class Fetcher {
     return (await this.get(url)).text();
   }
 
-  async json<T = any>(url: string): Promise<T> {
-    const res = await this.get(url);
+  async json<T = any>(url: string, retries = 2): Promise<T> {
+    const res = await this.get(url, retries);
     const body = await res.text();
     try {
       return JSON.parse(body) as T;

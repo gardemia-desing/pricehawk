@@ -77,7 +77,7 @@ export class ShopifyAdapter extends Adapter {
   /** Probe a URL to see whether it is a Shopify storefront. */
   async detect(url: string): Promise<boolean> {
     try {
-      const data = await this.fetcher.json(`${baseUrl(url)}/products.json?limit=1`);
+      const data = await this.fetcher.json(`${baseUrl(url)}/products.json?limit=1`, 0);
       return Array.isArray(data?.products);
     } catch {
       return false;

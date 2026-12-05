@@ -49,17 +49,21 @@ Pricehawk es un programa normal en tu compu que recolecta los datos (catálogos,
 
 ## Empezar
 
-Necesitas **Node 18+**. Si usas Claude Code, ya lo tienes.
-
-```bash
-npx github:st9ven/pricehawk demo    # ver funcionando con datos de ejemplo
-npx github:st9ven/pricehawk setup   # tu nicho, moneda, competencia y productos
-npx github:st9ven/pricehawk run     # arranca el equipo y el dashboard
+**Windows** (PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/st9ven/pricehawk/master/install.ps1 | iex
 ```
 
-O deja que Claude Code lo configure: clona el repo, abre `claude` dentro y escribe **"configura Pricehawk por mí"**.
+**macOS / Linux**:
+```bash
+curl -fsSL https://raw.githubusercontent.com/st9ven/pricehawk/master/install.sh | bash
+```
 
-Para que los resúmenes salgan en español: `pricehawk config language=es`.
+El instalador revisa que tengas Node.js 18+ (y te ofrece instalarlo) y abre en tu navegador una página de configuración: tu nicho, tu competencia y los productos a vigilar. En Windows también crea un acceso directo en el escritorio.
+
+¿Ya tienes Node? `npx github:st9ven/pricehawk demo` para ver el demo, o `npx github:st9ven/pricehawk run` para empezar.
+
+¿Prefieres Claude Code? Clona el repo, abre `claude` dentro y escribe **"configura Pricehawk por mí"**.
 
 ## Qué puede leer
 

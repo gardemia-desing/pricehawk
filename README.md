@@ -74,20 +74,26 @@ Each person runs Pricehawk with their own account. It is not a hosted service.
 
 ## Get started
 
-You need **Node 18+**. If you use Claude Code, you already have it.
-
-```bash
-# 1. See it working with sample data
-npx github:st9ven/pricehawk demo
-
-# 2. Set up your crew (niche, currency, competitors, products)
-npx github:st9ven/pricehawk setup
-
-# 3. Start the crew and the dashboard
-npx github:st9ven/pricehawk run
+**Windows** (PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/st9ven/pricehawk/master/install.ps1 | iex
 ```
 
-Or let Claude Code do the setup: clone the repo, open `claude` inside it and say **"set up Pricehawk for me"**.
+**macOS / Linux**:
+```bash
+curl -fsSL https://raw.githubusercontent.com/st9ven/pricehawk/master/install.sh | bash
+```
+
+The installer checks for Node.js 18+ (and offers to install it), then opens a setup page in your browser: your niche, your competitors, the products to guard. On Windows it also adds a desktop shortcut. Read the scripts first if you like: [install.ps1](install.ps1), [install.sh](install.sh).
+
+**Already have Node?** Skip the installer:
+
+```bash
+npx github:st9ven/pricehawk demo   # sample data, no setup
+npx github:st9ven/pricehawk run    # your crew + dashboard at http://localhost:5555
+```
+
+**Prefer the terminal, or Claude Code?** `npx github:st9ven/pricehawk setup` runs a guided setup in the terminal. Or clone the repo, open `claude` inside it and say **"set up Pricehawk for me"**.
 
 ### Commands
 
