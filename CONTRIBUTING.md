@@ -43,6 +43,10 @@ tests/           vitest, with saved HTML/JSON fixtures instead of live requests
 - Adapters stay polite: use the shared `Fetcher`, no request floods, no captcha solving, no logging in to other people's accounts.
 - Keep the user in control: agents suggest; they never change a store, buy or message anyone without an explicit action from the user.
 
+## Commit messages
+
+We use [Conventional Commits](https://www.conventionalcommits.org/): `feat: add Mercado Libre adapter`, `fix: read AliExpress sale price`, `docs: …`, `test: …`, `chore: …`. Add a line under `[Unreleased]` in CHANGELOG.md for anything users will notice.
+
 ## Code of conduct
 
 Be kind, assume good intent and keep feedback about the code.

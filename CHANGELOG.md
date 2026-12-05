@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Pricehawk are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- First-run setup in the dashboard: niche, competitors, products and Claude status in four steps, plus a Setup button for later changes.
+- One-line installers for Windows (`install.ps1`, adds a desktop shortcut) and macOS/Linux (`install.sh`).
+
+### Changed
+- Scout groups products more strictly: every match must be close and in a similar price band, so $9 adapters and $179 docks are no longer one opportunity.
+- Shopify product types like `Hubs ## Adapters` are shown as `Hubs & Adapters`.
+- Store detection fails fast on unreachable addresses.
+
+### Fixed
+- Stock labels no longer wrap onto two lines.
+
+## [0.1.0] - 2026-12-05
+
+### Added
+- The crew: Spy (competitor catalogs), Margin Guard (supplier cost and real margin), Scout (products competitors are proving out), Brief (daily note) and Planner (scheduling).
+- Brain on your Claude plan through Claude Code, with Anthropic API and rule-based fallbacks.
+- Local dashboard at `http://localhost:5555` and demo mode with sample data.
+- Adapters: Shopify, any store with schema.org product data, AliExpress (experimental), Amazon (experimental).
+- CLI: `demo`, `setup`, `run`, `add-store`, `watch`, `watchlist`, `margin`, `check`, `scout`, `brief`, `config`, `doctor`.
+
+[Unreleased]: https://github.com/st9ven/pricehawk/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/st9ven/pricehawk/releases/tag/v0.1.0
