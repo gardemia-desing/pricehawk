@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- Dashboard works on phones and narrow windows: tables scroll sideways, the header no longer overflows and secondary columns hide.
+- The setup page says "Your setup" once you have stores or products.
+
 ## [0.1.1] - 2026-12-06
 
 ### Added

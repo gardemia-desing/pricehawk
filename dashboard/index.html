@@ -76,13 +76,14 @@
   @media (max-width: 600px) { .sighting { grid-template-columns: 1fr; } .eye { width: 56px; height: 56px; } .eye span { width: 26px; height: 26px; } .eye span::after { width: 11px; height: 11px; } }
   @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .eye span { transition: none; } }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--card); margin-bottom: 26px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--card); margin-bottom: 26px; }
   .stat { padding: 16px 18px; border-left: 1px solid var(--line); }
   .stat:first-child { border-left: 0; }
-  .stat .v { font: 700 30px/1 var(--display); letter-spacing: -0.02em; display: flex; align-items: flex-end; gap: 10px; }
+  .stat .v { font: 700 30px/1 var(--display); letter-spacing: -0.02em; display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+  .stat .v svg { min-width: 0; max-width: 100%; flex: 0 1 auto; }
   .stat .l { color: var(--slate); font-size: 13.5px; margin-top: 6px; }
   .stat.alarm .v { color: var(--loss); }
-  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } .stat:nth-child(3) { border-left: 0; } .stat:nth-child(n+3) { border-top: 1px solid var(--line); } }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(3) { border-left: 0; } .stat:nth-child(n+3) { border-top: 1px solid var(--line); } }
 
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px 20px; }
   .panel > header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
@@ -171,6 +172,20 @@
   .brain code { background: #EDEFEA; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
   .row-actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
   .link-btn { background: none; border: 0; color: var(--slate); text-decoration: underline; cursor: pointer; padding: 0; }
+  /* small screens */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .panel > header { flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 720px) {
+    .bar { gap: 10px; flex-wrap: wrap; }
+    #status-text { display: none; }
+    .demo-flag { display: none; }
+    .btn { padding: 7px 13px; }
+    .hide-sm { display: none; }
+    .ev { grid-template-columns: 36px 1fr; }
+    .ev .acts { grid-column: 2; }
+    .opps { grid-template-columns: 1fr; }
+    main { padding-top: 22px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -200,7 +215,7 @@
   <!-- SETUP -->
   <section data-panel="setup" hidden>
     <div class="setup">
-      <h1 class="intro">Let's set up your crew.</h1>
+      <h1 class="intro" id="setup-title">Let's set up your crew.</h1>
       <p class="muted">A few quick steps. No store needed: you can watch competitors and test "what if I sold this" numbers before you sell anything.</p>
 
       <div class="step" id="step-1">
@@ -520,15 +535,15 @@ function renderProducts() {
   const q = $("#product-search").value.toLowerCase();
   const rows = state.products.filter((p) => !q || p.title.toLowerCase().includes(q) || (p.productType || "").toLowerCase().includes(q));
   if (!rows.length) { $("#product-table").innerHTML = `<div class="empty">${state.products.length ? "No products match your search." : "Products appear here after the first check."}</div>`; return; }
-  $("#product-table").innerHTML = `<table><thead><tr><th>Product</th><th>Type</th><th class="num">Price</th><th>Last 30 changes</th><th>Stock</th></tr></thead><tbody>${rows.map((p) => {
+  $("#product-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Product</th><th class="hide-sm">Type</th><th class="num">Price</th><th class="hide-sm">Last 30 changes</th><th>Stock</th></tr></thead><tbody>${rows.map((p) => {
     const h = (p.history || []).map((x) => x.price);
     const first = h.find((x) => x != null), trend = first && p.price ? p.price - first : 0;
     return `<tr><td><div class="pname">${thumb(p.image, p.title)}<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></div></td>
-      <td class="muted">${esc(p.productType || "")}</td>
+      <td class="muted hide-sm">${esc(p.productType || "")}</td>
       <td class="num"><strong>${money(p.price, p.currency)}</strong>${p.compareAt ? `<span class="strike">${money(p.compareAt, p.currency)}</span>` : ""}</td>
-      <td>${spark(h, { color: trend < 0 ? "#C8412A" : trend > 0 ? "#1F8A5B" : "#66717F" }) || '<span class="muted">steady</span>'}</td>
+      <td class="hide-sm">${spark(h, { color: trend < 0 ? "#C8412A" : trend > 0 ? "#1F8A5B" : "#66717F" }) || '<span class="muted">steady</span>'}</td>
       <td>${p.available ? '<span class="tag s-good">In stock</span>' : '<span class="tag s-bad">Sold out</span>'}</td></tr>`;
-  }).join("")}</tbody></table>`;
+  }).join("")}</tbody></table></div>`;
 }
 $("#product-search").oninput = renderProducts;
 $("#add-store").onsubmit = async (ev) => {
@@ -541,17 +556,17 @@ $("#add-store").onsubmit = async (ev) => {
 async function loadWatch() {
   const list = await api("/api/watch");
   if (!list.length) { $("#watch-table").innerHTML = `<div class="empty"><strong>No products guarded yet</strong>Paste a supplier link and your price below. No store needed: try "what if I sold this at $29.99?"</div>`; return; }
-  $("#watch-table").innerHTML = `<table><thead><tr><th>Product</th><th class="num">Supplier cost</th><th>Cost trend</th><th class="num">Your price</th><th class="num">Profit</th><th style="min-width:160px">Margin</th><th class="num">Price for minimum</th><th></th></tr></thead><tbody>${list.map((w) => {
+  $("#watch-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Product</th><th class="num hide-sm">Supplier cost</th><th class="hide-sm">Cost trend</th><th class="num hide-sm">Your price</th><th class="num hide-sm">Profit</th><th style="min-width:120px">Margin</th><th class="num">Price for minimum</th><th></th></tr></thead><tbody>${list.map((w) => {
     const costs = w.costHistory.map((x) => x.price);
     return `<tr><td><div class="pname">${thumb(w.image, w.name)}<div>${w.supplierUrl ? `<a href="${esc(w.supplierUrl)}" target="_blank" rel="noopener">${esc(w.name)}</a>` : esc(w.name)}${w.supplierAvailable ? "" : '<div><span class="tag s-bad">Supplier out of stock</span></div>'}${w.lastError ? `<div class="muted" style="font-size:12.5px">${esc(w.lastError)}</div>` : ""}</div></div></td>
-      <td class="num">${money(w.supplierCost, w.currency)}${w.costChangePct ? `<div class="${w.costChangePct > 0 ? "down" : "up"}" style="font-size:12.5px">${w.costChangePct > 0 ? "+" : ""}${w.costChangePct}%</div>` : ""}</td>
-      <td>${spark(costs, { color: w.costChangePct > 0 ? "#C8412A" : "#1F8A5B" }) || '<span class="muted">steady</span>'}</td>
-      <td class="num">${money(w.sellPrice, w.currency)}</td>
-      <td class="num ${w.margin.profit < 0 ? "down" : ""}">${money(w.margin.profit, w.currency)}</td>
+      <td class="num hide-sm">${money(w.supplierCost, w.currency)}${w.costChangePct ? `<div class="${w.costChangePct > 0 ? "down" : "up"}" style="font-size:12.5px">${w.costChangePct > 0 ? "+" : ""}${w.costChangePct}%</div>` : ""}</td>
+      <td class="hide-sm">${spark(costs, { color: w.costChangePct > 0 ? "#C8412A" : "#1F8A5B" }) || '<span class="muted">steady</span>'}</td>
+      <td class="num hide-sm">${money(w.sellPrice, w.currency)}</td>
+      <td class="num hide-sm ${w.margin.profit < 0 ? "down" : ""}">${money(w.margin.profit, w.currency)}</td>
       <td><strong class="${w.margin.marginPct < w.minMarginPct ? "down" : ""}">${w.margin.marginPct}%</strong>${marginMeter(w.margin.marginPct, w.minMarginPct)}</td>
       <td class="num">${w.margin.marginPct < w.minMarginPct ? `<strong>${money(w.targetPrice, w.currency)}</strong>` : '<span class="muted">on target</span>'}</td>
       <td><button class="btn ghost small" data-unwatch="${w.id}" type="button" aria-label="Stop guarding ${esc(w.name)}">Remove</button></td></tr>`;
-  }).join("")}</tbody></table>`;
+  }).join("")}</tbody></table></div>`;
   $$("[data-unwatch]").forEach((b) => b.onclick = async () => { try { await api(`/api/watch/${b.dataset.unwatch}`, { method: "DELETE" }); loadWatch(); refreshOverview(); } catch (e) { toast(e.message); } });
 }
 $("#add-watch").onsubmit = async (ev) => {
@@ -602,6 +617,7 @@ async function loadSetup() {
   f.minMarginPct.value = st.minMarginPct ?? 25;
   $("#step-1").classList.toggle("done", !!st.niche);
   const o = state.overview || (await api("/api/overview"));
+  $("#setup-title").textContent = o.counts.stores || o.counts.watch ? "Your setup" : "Let's set up your crew.";
   $("#step-2").classList.toggle("done", o.counts.stores > 0);
   $("#step-3").classList.toggle("done", o.counts.watch > 0);
   const box = $("#brain-box");
