@@ -67,19 +67,36 @@ export function findCandidates(ctx: Pick<AgentContext, "db">, days = 14): Candid
     if (e.type === "new_product") bump(e.productId, 1, "newly launched");
   }
 
-  // Cluster similar titles across different stores (simple single-link clustering).
+  // Cluster similar titles across stores.
   const toks = new Map(products.map((p) => [p.id, tokens(p.title)]));
   // A product joins a group only if it matches every member closely and sits in a similar
   // price band, so "USB-C adapter" ($9) and "USB-C dock" ($179) don't end up together.
   const groups: Product[][] = [];
   const priceOk = (a: Product, b: Product) =>
     a.price == null || b.price == null || Math.max(a.price, b.price) / Math.max(0.01, Math.min(a.price, b.price)) <= 2.5;
+  // Inverted index (token -> groups) so only groups sharing a word are compared.
+  // Keeps this fast with tens of thousands of products.
+  const byToken = new Map<string, Set<number>>();
   for (const p of products) {
-    const g = groups.find((grp) =>
-      grp.every((q) => similarity(toks.get(q.id)!, toks.get(p.id)!) >= 0.5 && priceOk(p, q)),
-    );
-    if (g) g.push(p);
-    else groups.push([p]);
+    const pt = toks.get(p.id)!;
+    const candidates = new Set<number>();
+    for (const t of pt) for (const gi of byToken.get(t) ?? []) candidates.add(gi);
+    let target = -1;
+    for (const gi of candidates) {
+      if (groups[gi].every((q) => similarity(toks.get(q.id)!, pt) >= 0.5 && priceOk(p, q))) {
+        target = gi;
+        break;
+      }
+    }
+    if (target === -1) {
+      target = groups.length;
+      groups.push([]);
+    }
+    groups[target].push(p);
+    for (const t of pt) {
+      if (!byToken.has(t)) byToken.set(t, new Set());
+      byToken.get(t)!.add(target);
+    }
   }
 
   const out: Candidate[] = [];

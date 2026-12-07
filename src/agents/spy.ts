@@ -103,7 +103,12 @@ export function diffCatalog(db: Db, store: Store, snaps: ProductSnapshot[], opts
     }
   }
 
+  // If most of a catalog vanished at once, the store (or its API) is having a bad moment:
+  // don't report hundreds of "removed" products, just keep the old ones until next time.
+  const missing = [...before.keys()].filter((id) => !seen.has(id)).length;
+  const looksBroken = before.size >= 20 && missing > before.size * 0.5;
   for (const [externalId, old] of before) {
+    if (looksBroken) break;
     if (!seen.has(externalId)) {
       db.markRemoved(old.id);
       if (!opts.baseline) {
@@ -121,7 +126,9 @@ export async function runSpy(ctx: AgentContext, store: Store): Promise<AgentResu
   ctx.log(`🕵️  Spy → ${store.name} (${store.url})`);
   try {
     const snaps = await adapter.fetchCatalog(store.url);
-    const baseline = !store.lastChecked;
+    // Baseline until the store has been read successfully once. (A first check that failed
+    // must not turn the next successful one into "1,000 new products".)
+    const baseline = ctx.db.products(store.id, true).length === 0;
     const events = diffCatalog(ctx.db, store, snaps, {
       priceChangeThresholdPct: ctx.settings.priceChangeThresholdPct,
       baseline,

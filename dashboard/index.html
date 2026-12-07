@@ -400,6 +400,7 @@ function when(ts) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 function thumb(img, title) {
+  if (img && !/^https?:\/\//i.test(String(img))) img = null; // only real image links
   if (img) return `<div class="thumb" style="background-image:url('${esc(img)}')"></div>`;
   const initials = String(title || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return `<div class="thumb" aria-hidden="true">${esc(initials)}</div>`;

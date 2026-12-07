@@ -83,6 +83,15 @@ describe("Spy diff", () => {
     expect(ctx.db.events({ types: ["out_of_stock"] })[0].status).toBe("dismissed");
   });
 
+  it("does not report a mass removal when most of a catalog vanishes at once", () => {
+    const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
+    const many = Array.from({ length: 40 }, (_, i) => snap(`p${i}`, `Product ${i}`, 10 + i));
+    diffCatalog(ctx.db, store, many, { priceChangeThresholdPct: 3, baseline: true });
+    diffCatalog(ctx.db, store, many.slice(0, 5), { priceChangeThresholdPct: 3, baseline: false });
+    expect(ctx.db.events({ types: ["removed"] })).toHaveLength(0);
+    expect(ctx.db.products(store.id)).toHaveLength(40);
+  });
+
   it("reports removed products", () => {
     const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
     diffCatalog(ctx.db, store, [snap("a", "A", 10), snap("b", "B", 10)], { priceChangeThresholdPct: 3, baseline: true });
@@ -119,6 +128,20 @@ describe("Margin Guard", () => {
 });
 
 describe("Scout", () => {
+  it("groups thousands of products quickly", () => {
+    const words = ["charger", "cable", "stand", "case", "hub", "mount", "wallet", "band", "dock", "pad"];
+    for (let s2 = 0; s2 < 4; s2++) {
+      const st = ctx.db.addStore(`S${s2}`, `https://s${s2}.example`, "shopify");
+      const list = Array.from({ length: 1500 }, (_, i) =>
+        snap(`${s2}-${i}`, `${words[i % 10]} model${i} ${words[(i * 7) % 10]} series${i % 97}`, 10 + (i % 50)),
+      );
+      diffCatalog(ctx.db, st, list, { priceChangeThresholdPct: 3, baseline: true });
+    }
+    const t0 = Date.now();
+    findCandidates(ctx);
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+
   it("matches the same product across stores by title", () => {
     expect(similarity(tokens("Pet Water Fountain 2L Stainless"), tokens("Stainless Steel Pet Water Fountain"))).toBeGreaterThanOrEqual(0.5);
     expect(similarity(tokens("Pet Water Fountain"), tokens("Dog Harness"))).toBe(0);

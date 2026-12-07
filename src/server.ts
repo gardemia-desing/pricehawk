@@ -74,6 +74,18 @@ export function startServer(ctx: AgentContext, opts: ServerOptions) {
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://localhost");
+    // Only answer requests addressed to this machine (blocks DNS-rebinding tricks), and make
+    // every change a JSON request, which browsers won't send from another site without a
+    // CORS preflight we never approve. Together: other websites can't drive your dashboard.
+    const host = String(req.headers.host ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+    if (!["localhost", "127.0.0.1", "::1"].includes(host)) {
+      res.writeHead(403, { "content-type": "text/plain" });
+      return res.end("Pricehawk only answers on localhost.");
+    }
+    if (req.method !== "GET" && !String(req.headers["content-type"] ?? "").startsWith("application/json")) {
+      res.writeHead(415, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ error: "Send JSON (content-type: application/json)." }));
+    }
     try {
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });

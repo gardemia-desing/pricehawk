@@ -285,7 +285,16 @@ async function main() {
         const [k, v] = pair.split("=", 2);
         if (!(k in DEFAULT_SETTINGS)) throw new Error(`Unknown setting: ${k}`);
         const def = (DEFAULT_SETTINGS as any)[k];
-        (settings as any)[k] = typeof def === "number" ? Number(v) : v;
+        if (v === undefined) throw new Error(`Use key=value, e.g. ${k}=${def}`);
+        if (typeof def === "number") {
+          const n = Number(String(v).replace(",", "."));
+          if (!Number.isFinite(n) || n < 0) throw new Error(`${k} must be a positive number`);
+          (settings as any)[k] = n;
+        } else if (k === "brain" && !["auto", "claude-code", "api", "off"].includes(v)) {
+          throw new Error("brain must be one of: auto, claude-code, api, off");
+        } else {
+          (settings as any)[k] = v;
+        }
       }
       console.log(`${c.green("✓")} Saved ${saveSettings(settings)}`);
       if (await findRunningServer()) console.log(c.amber("  Pricehawk is running: restart it to use the new settings."));

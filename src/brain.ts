@@ -9,7 +9,9 @@
  * Each user runs Pricehawk on their own machine with their own plan.
  */
 import { spawn, spawnSync } from "node:child_process";
-import type { Settings } from "./config.js";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { hawkHome, type Settings } from "./config.js";
 
 export type BrainMode = "claude-code" | "api" | "off";
 
@@ -19,7 +21,7 @@ const TIMEOUT_MS = 180_000;
 const IS_WIN = process.platform === "win32";
 
 /** Quote one argument for cmd.exe. Our arguments are fixed flags plus the model name. */
-const winQuote = (a: string) => (/^[\w.,:=\/-]+$/.test(a) ? a : `"${a.replace(/"/g, "")}"`);
+const winQuote = (a: string) => (a !== "" && /^[\w.,:=\/-]+$/.test(a) ? a : `"${a.replace(/"/g, "")}"`);
 
 /**
  * On Windows `claude` is often a .cmd shim, which Node can only start through a shell.
@@ -77,12 +79,36 @@ export class Brain {
     return extractJson<T>(text);
   }
 
-  private viaClaudeCode(prompt: string): Promise<string> {
-    const args = ["-p", "--output-format", "json", "--no-session-persistence", "--disallowedTools", "Bash,Edit,Write,WebFetch,WebSearch"];
+  /** Claude Code versions without --tools / --strict-mcp-config fall back to a deny list. */
+  private static legacyFlags = false;
+
+  private async viaClaudeCode(prompt: string): Promise<string> {
+    try {
+      return await this.runClaudeCode(prompt, Brain.legacyFlags);
+    } catch (e) {
+      if (!Brain.legacyFlags && /unknown option|unrecognized|invalid option/i.test(String(e))) {
+        Brain.legacyFlags = true;
+        return this.runClaudeCode(prompt, true);
+      }
+      throw e;
+    }
+  }
+
+  private runClaudeCode(prompt: string, legacy: boolean): Promise<string> {
+    // The brain only needs to read and write text. Product titles come from other people's
+    // stores, so Claude gets no tools and no MCP servers: nothing on a web page can make it
+    // read files, run commands or use the user's connected apps.
+    const lockdown = legacy
+      ? ["--disallowedTools", "Bash,Edit,Write,Read,Glob,Grep,NotebookEdit,WebFetch,WebSearch,Task"]
+      : ["--tools", "", "--strict-mcp-config"];
+    const args = ["-p", "--output-format", "json", "--no-session-persistence", ...lockdown];
     if (this.settings.model) args.push("--model", this.settings.model);
+    // Run from Pricehawk's own folder so a project's CLAUDE.md (e.g. this repo's) is not loaded.
+    const cwd = join(hawkHome(), "brain");
+    mkdirSync(cwd, { recursive: true });
     return new Promise((resolve, reject) => {
       const [cmd, argv, opt] = claudeCommand(args);
-      const child = spawn(cmd, argv, { stdio: ["pipe", "pipe", "pipe"], ...opt });
+      const child = spawn(cmd, argv, { stdio: ["pipe", "pipe", "pipe"], cwd, ...opt });
       let out = "";
       let err = "";
       const timer = setTimeout(() => {
