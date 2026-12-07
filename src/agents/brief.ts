@@ -2,7 +2,7 @@
  * 📰 Brief: turns the raw events into a short "what happened and what to do" note.
  */
 import { EVENT_TYPES, type EventType } from "../models.js";
-import { type AgentContext, type AgentResult, LANGUAGE_NAMES } from "./context.js";
+import { type AgentContext, type AgentResult, LANGUAGE_NAMES, sellerContext } from "./context.js";
 
 export async function runBrief(ctx: AgentContext, sinceIso?: string): Promise<AgentResult> {
   ctx.log("📰  Brief → summarising what changed");
@@ -21,7 +21,8 @@ export async function runBrief(ctx: AgentContext, sinceIso?: string): Promise<Ag
     const lang = LANGUAGE_NAMES[ctx.settings.language] ?? ctx.settings.language;
     const prompt = [
       "You are Pricehawk, a calm, sharp analyst for an e-commerce seller.",
-      `Seller's niche: ${ctx.settings.niche || "general"}. Write in ${lang}.`,
+      sellerContext(ctx),
+      `Write in ${lang}.`,
       "Write a brief for the seller from the events below: a one-line headline, then 3 to 5 short bullets on what",
       "matters most (money at risk first), then one line starting with '→' with the single most important action.",
       "Use plain markdown, no headings, under 120 words. Do not invent numbers that are not in the events.",

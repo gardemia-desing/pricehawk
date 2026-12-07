@@ -8,7 +8,7 @@
  */
 import { minutesAgo } from "../db.js";
 import type { Product } from "../models.js";
-import { type AgentContext, type AgentResult, LANGUAGE_NAMES, money } from "./context.js";
+import { type AgentContext, type AgentResult, LANGUAGE_NAMES, money, sellerContext } from "./context.js";
 
 const STOP = new Set([
   "the", "and", "for", "with", "new", "set", "pack", "pcs", "piece", "pieces", "mini", "pro", "plus", "men", "women",
@@ -142,12 +142,12 @@ export async function runScout(ctx: AgentContext): Promise<AgentResult> {
     const lang = LANGUAGE_NAMES[ctx.settings.language] ?? ctx.settings.language;
     const prompt = [
       "You are the Scout in Pricehawk, an assistant for an e-commerce seller.",
-      `Seller's niche: ${ctx.settings.niche || "not specified (general store)"}. Currency: ${ctx.settings.currency}.`,
+      sellerContext(ctx),
       "Below are product groups seen at the seller's competitors, with demand signals collected over the last 14 days.",
       "Pick at most 3 that are the best opportunities for this seller. Be concrete and skeptical: say why the signal",
       "matters, what price point to target given the competitor range, and one next action (e.g. find a supplier, test",
       "an ad angle). Skip anything that does not fit the niche or looks like a brand-protected item.",
-      `Write in ${lang}.`,
+      `Write everything in ${lang}, including "title", which is a short generic product name (no competitor brand).`,
       'Return a JSON array: [{"candidate": <index>, "title": "...", "why": "...", "action": "...", "score": 1-10}]',
       "",
       JSON.stringify(candidates.map((c, i) => ({ index: i, title: c.title, stores: c.stores, priceRange: [c.minPrice, c.maxPrice], signals: c.signals }))),

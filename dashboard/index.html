@@ -184,6 +184,9 @@
     .ev { grid-template-columns: 36px 1fr; }
     .ev .acts { grid-column: 2; }
     .opps { grid-template-columns: 1fr; }
+    form.add .grow { flex-basis: 100%; }
+    form.add .w { width: 100%; }
+    form.add label:not(.grow) { flex: 1 1 calc(50% - 8px); }
     main { padding-top: 22px; }
   }
   [hidden] { display: none !important; }
@@ -216,7 +219,7 @@
   <section data-panel="setup" hidden>
     <div class="setup">
       <h1 class="intro" id="setup-title">Let's set up your crew.</h1>
-      <p class="muted">A few quick steps. No store needed: you can watch competitors and test "what if I sold this" numbers before you sell anything.</p>
+      <p class="muted" id="setup-intro">A few quick steps. No store needed: you can watch competitors and test "what if I sold this" numbers before you sell anything.</p>
 
       <div class="step" id="step-1">
         <div class="num" aria-hidden="true">1</div>
@@ -466,8 +469,21 @@ function riskRow(w) {
   </div>`;
 }
 
+let wasRunning = false, pollTimer = null;
 async function refreshOverview() {
   const o = state.overview = await api("/api/overview");
+  // While a check runs, refresh every few seconds; when it ends, reload the open tab.
+  clearTimeout(pollTimer);
+  if (o.running) {
+    pollTimer = setTimeout(() => {
+      refreshOverview().catch(() => {});
+      if (state.tab === "activity") loadActivity().catch(() => {});
+    }, 3000);
+  } else if (wasRunning) {
+    toast("Check finished");
+    if (state.tab && state.tab !== "today" && loaders[state.tab]) loaders[state.tab]().catch(() => {});
+  }
+  wasRunning = o.running;
   $("#status-text").textContent = o.demo ? "Demo mode" : `${o.running ? "Crew working" : "Crew online"}, brain: ${o.brain}`;
   $("#pulse").classList.toggle("off", o.demo);
   $("#demo-flag").hidden = !o.demo;
@@ -617,7 +633,13 @@ async function loadSetup() {
   f.minMarginPct.value = st.minMarginPct ?? 25;
   $("#step-1").classList.toggle("done", !!st.niche);
   const o = state.overview || (await api("/api/overview"));
-  $("#setup-title").textContent = o.counts.stores || o.counts.watch ? "Your setup" : "Let's set up your crew.";
+  const configured = !!(o.counts.stores || o.counts.watch);
+  $("#setup-title").textContent = configured ? "Your setup" : "Let's set up your crew.";
+  $("#setup-intro").textContent = configured
+    ? `Pricehawk is watching ${o.counts.stores} competitor${o.counts.stores === 1 ? "" : "s"} and ${o.counts.watch} product${o.counts.watch === 1 ? "" : "s"}. Change anything below; it applies from the next check.`
+    : 'A few quick steps. No store needed: you can watch competitors and test "what if I sold this" numbers before you sell anything.';
+  $("#setup-profile button[type=submit]").textContent = configured ? "Save" : "Save and continue";
+  $("#setup-finish").textContent = configured ? "Check now" : "Start the crew";
   $("#step-2").classList.toggle("done", o.counts.stores > 0);
   $("#step-3").classList.toggle("done", o.counts.watch > 0);
   const box = $("#brain-box");
@@ -694,6 +716,7 @@ $("#setup-btn").onclick = () => show("setup");
 
 const loaders = { setup: loadSetup, today: refreshOverview, needs: loadNeeds, competitors: loadStores, margins: loadWatch, opportunities: loadOpps, activity: loadActivity };
 function show(tab) {
+  state.tab = tab;
   $$("nav [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   $$("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab));
   $("nav").hidden = tab === "setup" && !(state.overview?.counts.stores || state.overview?.counts.watch);

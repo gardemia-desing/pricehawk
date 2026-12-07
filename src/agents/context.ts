@@ -27,3 +27,14 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   de: "German",
   it: "Italian",
 };
+
+/** What the seller actually sells, so agents don't treat competitor products as theirs. */
+export function sellerContext(ctx: Pick<AgentContext, "db" | "settings">): string {
+  const own = ctx.db.watchlist().map((w) => w.name);
+  return [
+    `Seller's niche: ${ctx.settings.niche || "not specified (general store)"}. Currency: ${ctx.settings.currency}.`,
+    own.length
+      ? `Products the seller sells or plans to sell: ${own.join("; ")}. Competitor products are NOT the seller's products unless they clearly match one of these.`
+      : "The seller has not listed their own products yet. Do not assume they sell any competitor product.",
+  ].join("\n");
+}

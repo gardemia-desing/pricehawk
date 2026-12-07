@@ -73,6 +73,16 @@ describe("Spy diff", () => {
     expect(ctx.db.events({ types: ["price_drop"] })).toHaveLength(1);
   });
 
+  it("withdraws a sell-out that flickers back within hours instead of announcing a restock", () => {
+    const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
+    const t = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    diffCatalog(ctx.db, store, [snap("a", "Case", 20)], { priceChangeThresholdPct: 3, baseline: true, ts: t(30) });
+    diffCatalog(ctx.db, store, [snap("a", "Case", 20, { available: false })], { priceChangeThresholdPct: 3, baseline: false, ts: t(2) });
+    diffCatalog(ctx.db, store, [snap("a", "Case", 20)], { priceChangeThresholdPct: 3, baseline: false, ts: t(1) });
+    expect(ctx.db.events({ types: ["back_in_stock"] })).toHaveLength(0);
+    expect(ctx.db.events({ types: ["out_of_stock"] })[0].status).toBe("dismissed");
+  });
+
   it("reports removed products", () => {
     const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
     diffCatalog(ctx.db, store, [snap("a", "A", 10), snap("b", "B", 10)], { priceChangeThresholdPct: 3, baseline: true });

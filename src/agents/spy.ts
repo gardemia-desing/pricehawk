@@ -11,6 +11,9 @@ import { pctChange } from "../margin.js";
 import type { ProductSnapshot, Store } from "../models.js";
 import { type AgentContext, type AgentResult, money } from "./context.js";
 
+/** A sell-out shorter than this is treated as a stock flicker, not news. */
+export const FLICKER_HOURS = 6;
+
 export interface DiffOptions {
   priceChangeThresholdPct: number;
   /** First scan of a store only records a baseline; no "new product" spam. */
@@ -66,8 +69,19 @@ export function diffCatalog(db: Db, store: Store, snaps: ProductSnapshot[], opts
       db.addEvent({ ...base, type: "out_of_stock", severity: "good", title: `“${snap.title}” sold out at ${store.name}`, detail: { price: snap.price } }, ts);
       count++;
     } else if (!old.available && snap.available) {
-      db.addEvent({ ...base, type: "back_in_stock", severity: "info", title: `“${snap.title}” is back in stock at ${store.name}`, detail: { price: snap.price } }, ts);
-      count++;
+      // Stores often flicker a product out of stock for a few hours (inventory syncs, a
+      // variant selling through and being restocked). Treat a sell-out that lasted less
+      // than FLICKER_HOURS as noise: withdraw it instead of announcing a restock.
+      const since = new Date(Date.parse(ts) - FLICKER_HOURS * 3600_000).toISOString();
+      const recentOut = db
+        .events({ types: ["out_of_stock"], since, limit: 5000 })
+        .find((e) => e.productId === p.id && e.status === "new");
+      if (recentOut) {
+        db.setEventStatus(recentOut.id, "dismissed");
+      } else {
+        db.addEvent({ ...base, type: "back_in_stock", severity: "info", title: `“${snap.title}” is back in stock at ${store.name}`, detail: { price: snap.price } }, ts);
+        count++;
+      }
     }
 
     // Fake discount: a "was" price appears (or rises) but the price is not lower than it recently was.

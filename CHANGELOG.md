@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- A competitor product that sells out and comes back within 6 hours is treated as a stock flicker: the sell-out is withdrawn and no restock is announced.
+- Scout and Brief know which products you sell, so they no longer treat competitor products as yours. Opportunity titles are written in your language.
+- The dashboard updates live while a check runs and says when it finishes.
+- The setup page shows what Pricehawk is already watching when you open it later.
+
+### Fixed
+- Add-store and add-product forms fit on phones.
+
 ## [0.1.2] - 2026-12-06
 
 ### Changed
