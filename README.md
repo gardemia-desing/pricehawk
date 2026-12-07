@@ -18,7 +18,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/dashboard-today.png" alt="Pricehawk dashboard: today's brief, competitor moves and margins at risk" width="900">
+  <img src="assets/tour.gif" alt="A tour of the Pricehawk dashboard: today's brief, competitor catalogs and margins" width="900">
+  <br>
+  <sub>Real data: four public Shopify stores (1,993 products) watched for two days in December 2026.</sub>
 </p>
 
 ---
@@ -44,7 +46,20 @@ That opens the dashboard with three weeks of activity from three fictional store
 | 🦅 | **Planner** | Decides the next move each minute: which store is stale, which supplier to recheck, when to scout, when to write. |
 
 <p align="center">
-  <img src="assets/dashboard-margins.png" alt="Margins: supplier cost trend, profit and margin against your minimum" width="900">
+  <img src="assets/dashboard-today.png" alt="Today's brief: Satechi cut a keyboard from $119.99 to $95.99, with sell-outs at Mous and Spigen" width="900">
+</p>
+
+### What it caught in its first two days
+
+Watching Satechi, Spigen, ESR and Mous (1,993 products), Pricehawk reported:
+
+- **Price rises:** Satechi raised a Qi2 charging stand from $90.99 to $129.99 (+43%) and a 240W desktop charger from $119.99 to $149.99 (+25%).
+- **Price cuts:** three Satechi products dropped 20 to 25%, including a keyboard from $119.99 to $95.99.
+- **Sell-outs and restocks** at Spigen, Satechi and Mous, with short inventory flickers filtered out.
+- **Opportunities** the Scout found, each with a target price and a next step.
+
+<p align="center">
+  <img src="assets/dashboard-margins.png" alt="Margins: supplier cost, your price, profit and margin against your minimum" width="900">
 </p>
 
 ## No store yet? Even better
@@ -125,7 +140,7 @@ Pricehawk is deliberately polite: it waits between requests to the same site, ba
 **Your marketplace isn't here?** Adding one is usually one small file. See [docs/ADAPTERS.md](docs/ADAPTERS.md). Mercado Libre, Temu, Etsy, eBay, Shopee, Walmart, Alibaba, CJ Dropshipping and WooCommerce catalogs are all open for contributors.
 
 <p align="center">
-  <img src="assets/dashboard-opportunities.png" alt="Opportunities found by the Scout" width="900">
+  <img src="assets/dashboard-competitors.png" alt="Competitors: every product in a watched store with its price, trend and stock" width="900">
 </p>
 
 ## Privacy

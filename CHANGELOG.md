@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The brief written without AI is now available in Spanish, and each kind of problem gets its own next step (a competitor's price cut asks you to compare prices instead of "fix it").
+
+### Docs
+- README shows real data from four public Shopify stores, a dashboard tour and what Pricehawk caught in its first two days.
+
 ## [0.1.3] - 2026-12-06
 
 ### Security

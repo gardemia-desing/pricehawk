@@ -11,7 +11,9 @@
 <p align="center"><a href="README.md">English</a></p>
 
 <p align="center">
-  <img src="assets/dashboard-today.png" alt="Dashboard de Pricehawk" width="900">
+  <img src="assets/tour.gif" alt="Recorrido por el dashboard de Pricehawk" width="900">
+  <br>
+  <sub>Datos reales: cuatro tiendas Shopify públicas (1.993 productos) vigiladas durante dos días en diciembre de 2026.</sub>
 </p>
 
 ---
@@ -35,6 +37,19 @@ Eso abre el dashboard con tres semanas de actividad de tres tiendas ficticias. N
 | 🔭 | **Scout** | Encuentra productos que tu competencia ya está validando: los venden varias tiendas, se agotan, se reabastecen, suben de precio. Con Claude, además juzga si encajan con tu nicho y sugiere precio y siguiente paso. |
 | 📰 | **Brief** | Lo convierte todo en una nota corta que empieza por el problema más caro. |
 | 🦅 | **Planner** | Decide el siguiente paso cada minuto: qué tienda revisar, qué proveedor volver a mirar, cuándo buscar productos y cuándo escribir. |
+
+### Lo que detectó en sus dos primeros días
+
+Vigilando a Satechi, Spigen, ESR y Mous (1.993 productos), Pricehawk reportó:
+
+- **Subidas de precio:** Satechi subió una base de carga Qi2 de $90.99 a $129.99 (+43%) y un cargador de escritorio de 240W de $119.99 a $149.99 (+25%).
+- **Bajadas de precio:** tres productos de Satechi bajaron entre 20 y 25%, entre ellos un teclado de $119.99 a $95.99.
+- **Agotados y reposiciones** en Spigen, Satechi y Mous, descartando los cambios de stock de pocas horas.
+- **Oportunidades** que encontró el Scout, cada una con precio objetivo y siguiente paso:
+
+<p align="center">
+  <img src="assets/dashboard-opportunities-es.png" alt="Oportunidades del Scout escritas por Claude en español" width="900">
+</p>
 
 ## ¿Todavía no tienes tienda? Mejor
 

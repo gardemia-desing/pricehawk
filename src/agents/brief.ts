@@ -1,7 +1,7 @@
 /**
  * 📰 Brief: turns the raw events into a short "what happened and what to do" note.
  */
-import { EVENT_TYPES, type EventType } from "../models.js";
+import type { EventType } from "../models.js";
 import { type AgentContext, type AgentResult, LANGUAGE_NAMES, sellerContext } from "./context.js";
 
 export async function runBrief(ctx: AgentContext, sinceIso?: string): Promise<AgentResult> {
@@ -33,10 +33,10 @@ export async function runBrief(ctx: AgentContext, sinceIso?: string): Promise<Ag
       markdown = (await ctx.brain.ask(prompt)).trim();
     } catch (e) {
       ctx.log(`   brain unavailable (${e instanceof Error ? e.message : e}); writing a plain brief`);
-      markdown = plainBrief(counts, top);
+      markdown = plainBrief(counts, top, ctx.settings.language);
     }
   } else {
-    markdown = plainBrief(counts, top);
+    markdown = plainBrief(counts, top, ctx.settings.language);
   }
 
   ctx.db.addEvent({
@@ -49,30 +49,75 @@ export async function runBrief(ctx: AgentContext, sinceIso?: string): Promise<Ag
   return { summary: `Brief written from ${events.length} events`, events: 1 };
 }
 
-const PHRASES: Record<EventType, [string, string]> = {
-  new_product: ["new competitor product", "new competitor products"],
-  price_drop: ["competitor price cut", "competitor price cuts"],
-  price_rise: ["competitor price rise", "competitor price rises"],
-  out_of_stock: ["competitor sell-out", "competitor sell-outs"],
-  back_in_stock: ["restock", "restocks"],
-  removed: ["removed product", "removed products"],
-  fake_discount: ["fake discount", "fake discounts"],
-  cost_change: ["supplier cost change", "supplier cost changes"],
-  margin_alert: ["margin alert", "margin alerts"],
-  supplier_unavailable: ["supplier stock-out", "supplier stock-outs"],
-  opportunity: ["new opportunity", "new opportunities"],
-  brief: ["brief", "briefs"],
+type Lang = "en" | "es";
+
+const PHRASES: Record<Lang, Record<EventType, [string, string]>> = {
+  en: {
+    new_product: ["new competitor product", "new competitor products"],
+    price_drop: ["competitor price cut", "competitor price cuts"],
+    price_rise: ["competitor price rise", "competitor price rises"],
+    out_of_stock: ["competitor sell-out", "competitor sell-outs"],
+    back_in_stock: ["competitor restock", "competitor restocks"],
+    removed: ["removed product", "removed products"],
+    fake_discount: ["fake discount", "fake discounts"],
+    cost_change: ["supplier cost change", "supplier cost changes"],
+    margin_alert: ["margin alert", "margin alerts"],
+    supplier_unavailable: ["supplier stock-out", "supplier stock-outs"],
+    opportunity: ["new opportunity", "new opportunities"],
+    brief: ["brief", "briefs"],
+  },
+  es: {
+    new_product: ["producto nuevo de la competencia", "productos nuevos de la competencia"],
+    price_drop: ["bajada de precio de la competencia", "bajadas de precio de la competencia"],
+    price_rise: ["subida de precio de la competencia", "subidas de precio de la competencia"],
+    out_of_stock: ["agotado en la competencia", "agotados en la competencia"],
+    back_in_stock: ["reposición en la competencia", "reposiciones en la competencia"],
+    removed: ["producto retirado", "productos retirados"],
+    fake_discount: ["descuento falso", "descuentos falsos"],
+    cost_change: ["cambio de costo del proveedor", "cambios de costo del proveedor"],
+    margin_alert: ["alerta de margen", "alertas de margen"],
+    supplier_unavailable: ["proveedor sin stock", "proveedores sin stock"],
+    opportunity: ["oportunidad nueva", "oportunidades nuevas"],
+    brief: ["resumen", "resúmenes"],
+  },
 };
 
-function plainBrief(counts: Partial<Record<EventType, number>>, top: { type: EventType; title: string; severity?: string }[]): string {
-  const parts = Object.entries(counts).map(([t, n]) => `${n} ${PHRASES[t as EventType][n === 1 ? 0 : 1]}`);
+/** One concrete next step per kind of problem: each one asks for a different action. */
+const ACTIONS: Record<Lang, Partial<Record<EventType, string>> & { none: string; since: string; quiet: string }> = {
+  en: {
+    supplier_unavailable: "→ Pause ads for this product or switch supplier before orders pile up.",
+    margin_alert: "→ Raise the price to the suggested one or find a cheaper supplier.",
+    cost_change: "→ Check that this product still makes money at your current price.",
+    price_drop: "→ Compare your price for this product with the competitor's new price.",
+    none: "→ Nothing urgent. Review the new opportunities when you have a minute.",
+    since: "Since the last brief",
+    quiet: "nothing urgent",
+  },
+  es: {
+    supplier_unavailable: "→ Pausa los anuncios de este producto o cambia de proveedor antes de que se acumulen pedidos.",
+    margin_alert: "→ Sube el precio al sugerido o busca un proveedor más barato.",
+    cost_change: "→ Revisa que este producto siga dejando ganancia a tu precio actual.",
+    price_drop: "→ Compara tu precio de este producto con el nuevo precio de la competencia.",
+    none: "→ Nada urgente. Revisa las oportunidades nuevas cuando tengas un momento.",
+    since: "Desde el último resumen",
+    quiet: "nada urgente",
+  },
+};
+
+export function plainBrief(
+  counts: Partial<Record<EventType, number>>,
+  top: { type: EventType; title: string }[],
+  language = "en",
+): string {
+  const lang: Lang = language === "es" ? "es" : "en";
+  const parts = Object.entries(counts).map(([t, n]) => `${n} ${PHRASES[lang][t as EventType][n === 1 ? 0 : 1]}`);
   const urgent = top.find((e) => ["supplier_unavailable", "margin_alert", "cost_change", "price_drop"].includes(e.type));
-  const headline = urgent ? urgent.title : `${parts[0] ?? "No changes"}, nothing urgent.`;
+  const headline = urgent ? urgent.title : `${parts[0] ?? "0"}, ${ACTIONS[lang].quiet}.`;
   const bullets = top.filter((e) => e !== urgent).slice(0, 4).map((e) => `- ${e.title}`);
   return [
     headline,
-    `Since the last brief: ${parts.join(", ")}.`,
+    `${ACTIONS[lang].since}: ${parts.join(", ")}.`,
     ...bullets,
-    urgent ? `→ Start with ${EVENT_TYPES[urgent.type].toLowerCase()}: fix it before you spend more on ads.` : "→ Review the new opportunities.",
+    (urgent && ACTIONS[lang][urgent.type]) || ACTIONS[lang].none,
   ].join("\n");
 }

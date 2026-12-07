@@ -172,6 +172,15 @@ describe("Brief and planner", () => {
     expect(brief.title).toMatch(/out of stock/);
   });
 
+  it("gives a competitor price cut a comparison step, not a 'fix it' step, and speaks Spanish", async () => {
+    const { plainBrief } = await import("../src/agents/brief.js");
+    const top = [{ type: "price_drop" as const, title: "Rival cut X $20 → $15 (-25%)" }];
+    expect(plainBrief({ price_drop: 1 }, top, "en")).toMatch(/Compare your price/);
+    const es = plainBrief({ price_drop: 1 }, top, "es");
+    expect(es).toMatch(/Desde el último resumen: 1 bajada de precio de la competencia/);
+    expect(es).toMatch(/Compara tu precio/);
+  });
+
   it("plans a spy run for unchecked stores", () => {
     ctx.db.addStore("A", "https://a.example", "shopify");
     expect(planNext(ctx).map((a) => a.kind)).toContain("spy");
