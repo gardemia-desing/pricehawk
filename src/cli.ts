@@ -13,6 +13,7 @@ import { breakEvenPrice, computeMargin } from "./margin.js";
 import { startServer } from "./server.js";
 import { addStore, addWatch, makeContext, watchView } from "./services.js";
 import { VERSION } from "./version.js";
+import { api, claimLock, findRunningServer, listening } from "./instance.js";
 
 const c = {
   dim: (s: string) => `\x1b[2m${s}\x1b[0m`,
@@ -100,8 +101,17 @@ async function main() {
       console.log("Generating 3 weeks of activity from 3 fictional pet stores…");
       await seedDemo();
       const ctx = makeContext({ dbPath: demoDbPath(), settings: { ...settings, niche: "pet accessories (dogs and cats)", brain: "off" } });
-      startServer(ctx, { port, demo: true });
-      const url = `http://localhost:${port}`;
+      let demoPort = port;
+      for (;;) {
+        try {
+          await listening(startServer(ctx, { port: demoPort, demo: true }), demoPort);
+          break;
+        } catch (e) {
+          if (demoPort - port >= 10) throw e;
+          demoPort++;
+        }
+      }
+      const url = `http://localhost:${demoPort}`;
       console.log(`\n${c.green("✓")} Demo dashboard: ${c.bold(url)}  ${c.dim("(Ctrl+C to stop)")}`);
       console.log(c.dim("  When you're ready for real data: npx pricehawk setup"));
       if (!flags["no-open"]) openBrowser(url);
@@ -113,8 +123,9 @@ async function main() {
 
     case "add-store": {
       if (!args[0]) throw new Error("Usage: pricehawk add-store <url> [--name N] [--own]");
-      const ctx = makeContext({ settings });
-      const s = await addStore(ctx, args[0], flags.name as string | undefined, flags.own ? "own" : "competitor");
+      const live = await findRunningServer();
+      const body = { url: args[0], name: flags.name as string | undefined, kind: flags.own ? "own" : "competitor" } as const;
+      const s = live ? await api(live.url, "/api/stores", body) : await addStore(makeContext({ settings }), body.url, body.name, body.kind);
       console.log(`${c.green("✓")} Watching ${c.bold(s.name)} (${s.platform}) ${c.dim(s.url)}`);
       console.log(c.dim("  The first check saves a baseline; changes are reported from the next one."));
       return;
@@ -134,8 +145,7 @@ async function main() {
     case "watch": {
       const sell = num(flags.sell);
       if (sell == null) throw new Error("Usage: pricehawk watch [supplier-url] --sell <price> [--cost N] [--shipping N] [--ad N]");
-      const ctx = makeContext({ settings });
-      const w = await addWatch(ctx, {
+      const input = {
         supplierUrl: args[0] ?? null,
         supplierCost: num(flags.cost) ?? null,
         sellPrice: sell,
@@ -145,8 +155,17 @@ async function main() {
         feeFixed: num(flags["fee-fixed"]),
         minMarginPct: num(flags["min-margin"]),
         name: flags.name as string | undefined,
-      });
-      const v = watchView(ctx.db, w);
+      };
+      const live = await findRunningServer();
+      let w;
+      if (live) {
+        const created = await api(live.url, "/api/watch", input);
+        w = (await api<any[]>(live.url, "/api/watch")).find((x) => x.id === created.id) ?? created;
+      } else {
+        const ctx = makeContext({ settings });
+        w = watchView(ctx.db, await addWatch(ctx, input));
+      }
+      const v = w;
       console.log(`${c.green("✓")} Guarding ${c.bold(w.name)}: cost ${money(w.supplierCost, w.currency)}, sell ${money(w.sellPrice, w.currency)}, margin ${marginColor(v.margin.marginPct, w.minMarginPct)}`);
       return;
     }
@@ -180,6 +199,19 @@ async function main() {
     }
 
     case "check": {
+      const live = await findRunningServer();
+      if (live) {
+        console.log(`Pricehawk is already running at ${live.url}. Asking it to check everything now…`);
+        const r = await api(live.url, "/api/run", {});
+        if (!r.ok && r.message !== "Already running") throw new Error(r.message);
+        for (;;) {
+          await new Promise((res) => setTimeout(res, 2000));
+          const o = await api(live.url, "/api/overview");
+          if (!o.running) break;
+        }
+        console.log(`${c.green("✓")} Done. See what changed at ${c.bold(live.url)}`);
+        return;
+      }
       const ctx = makeContext({ settings });
       console.log(`${BANNER}\n${c.dim(`brain: ${ctx.brain.describe()}`)}\n`);
       const n = await cycle(ctx, true);
@@ -188,6 +220,7 @@ async function main() {
     }
 
     case "scout": {
+      await refuseIfRunning("scout");
       const ctx = makeContext({ settings });
       const r = await runScout(ctx);
       ctx.db.logRun("scout", "scout_products()", r.summary);
@@ -199,6 +232,7 @@ async function main() {
     }
 
     case "brief": {
+      await refuseIfRunning("brief");
       const ctx = makeContext({ settings });
       const r = await runBrief(ctx);
       ctx.db.logRun("brief", "write_brief()", r.summary);
@@ -209,6 +243,13 @@ async function main() {
 
     case "run":
     case "dashboard": {
+      const live = await findRunningServer();
+      if (live) {
+        console.log(`${BANNER}\n\n${c.green("✓")} Pricehawk is already running: ${c.bold(live.url)}`);
+        console.log(c.dim("  Opening it. To restart, close the other Pricehawk window first."));
+        if (!flags["no-open"]) openBrowser(live.url);
+        return;
+      }
       const logs: string[] = [];
       const log = (s: string) => {
         const line = `${new Date().toLocaleTimeString()}  ${s}`;
@@ -216,7 +257,8 @@ async function main() {
         console.log(line);
       };
       const ctx = makeContext({ settings, log });
-      startServer(ctx, { port, logs });
+      await listening(startServer(ctx, { port, logs }), port);
+      claimLock(port);
       const url = `http://localhost:${port}`;
       console.log(`${BANNER}\n\n${c.green("✓")} Pricehawk is online: ${c.bold(url)}`);
       console.log(c.dim(`  brain: ${ctx.brain.describe()} · data: ${hawkHome()}`));
@@ -246,6 +288,7 @@ async function main() {
         (settings as any)[k] = typeof def === "number" ? Number(v) : v;
       }
       console.log(`${c.green("✓")} Saved ${saveSettings(settings)}`);
+      if (await findRunningServer()) console.log(c.amber("  Pricehawk is running: restart it to use the new settings."));
       return;
     }
 
@@ -271,6 +314,13 @@ async function main() {
 
     default:
       console.log(HELP);
+  }
+}
+
+async function refuseIfRunning(cmd: string) {
+  const live = await findRunningServer();
+  if (live) {
+    throw new Error(`Pricehawk is running at ${live.url}. Use "Check now" there (or \`pricehawk check\`) instead of \`pricehawk ${cmd}\` while it runs.`);
   }
 }
 

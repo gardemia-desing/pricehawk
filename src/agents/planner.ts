@@ -70,7 +70,20 @@ export async function execute(ctx: AgentContext, action: Action): Promise<void> 
   }
 }
 
+let inFlight: Promise<number> | null = null;
+
+/** Run due agents. Calls made while a cycle is running wait for it instead of overlapping. */
 export async function cycle(ctx: AgentContext, force = false): Promise<number> {
+  while (inFlight) await inFlight.catch(() => 0);
+  inFlight = runCycle(ctx, force);
+  try {
+    return await inFlight;
+  } finally {
+    inFlight = null;
+  }
+}
+
+async function runCycle(ctx: AgentContext, force: boolean): Promise<number> {
   const actions = planNext(ctx, force);
   // Spy and Guard first so Scout and Brief see fresh data.
   const order = { spy: 0, guard: 1, scout: 2, brief: 3 };

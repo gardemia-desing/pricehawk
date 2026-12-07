@@ -5,7 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Only one Pricehawk runs per data folder. Starting it again opens the one already running, and `check`, `add-store`, `watch` hand their work to it, so two windows can no longer overwrite each other's data.
+- `demo` picks the next free port when 5555 is taken.
+
 ### Fixed
+- A clear message when the dashboard port is used by another program.
 - Dashboard works on phones and narrow windows: tables scroll sideways, the header no longer overflows and secondary columns hide.
 - The setup page says "Your setup" once you have stores or products.
 
