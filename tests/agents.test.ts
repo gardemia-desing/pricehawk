@@ -64,6 +64,15 @@ describe("Spy diff", () => {
     expect(ctx.db.events({ types: ["fake_discount"] })).toHaveLength(1);
   });
 
+  it("treats a real cut with a crossed-out price as a price drop, not a fake discount", () => {
+    const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
+    const opts = { priceChangeThresholdPct: 3, baseline: false };
+    diffCatalog(ctx.db, store, [snap("k", "Keyboard", 119.99)], { ...opts, baseline: true, ts: new Date(Date.now() - 864e5).toISOString() });
+    diffCatalog(ctx.db, store, [snap("k", "Keyboard", 95.99, { compareAt: 119.99 })], opts);
+    expect(ctx.db.events({ types: ["fake_discount"] })).toHaveLength(0);
+    expect(ctx.db.events({ types: ["price_drop"] })).toHaveLength(1);
+  });
+
   it("reports removed products", () => {
     const store = ctx.db.addStore("Rival", "https://rival.example", "shopify");
     diffCatalog(ctx.db, store, [snap("a", "A", 10), snap("b", "B", 10)], { priceChangeThresholdPct: 3, baseline: true });
@@ -117,6 +126,7 @@ describe("Scout", () => {
     expect(findCandidates(ctx)[0].maxPrice).toBe(40); // the $189 one is a different product tier
     const r = await runScout(ctx);
     expect(r.events).toBe(1);
+    expect((await runScout(ctx)).events).toBe(0); // same group is not announced twice
   });
 });
 

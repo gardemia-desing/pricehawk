@@ -125,12 +125,17 @@ interface AiOpportunity {
 
 export async function runScout(ctx: AgentContext): Promise<AgentResult> {
   ctx.log("🔭  Scout → looking for products worth selling");
-  const candidates = findCandidates(ctx);
-  if (!candidates.length) return { summary: "Not enough signals yet. The Scout needs a few Spy runs first.", events: 0 };
+  const ranked = findCandidates(ctx);
+  if (!ranked.length) return { summary: "Not enough signals yet. The Scout needs a few Spy runs first.", events: 0 };
 
-  const recentTitles = new Set(
-    ctx.db.events({ types: ["opportunity"], since: minutesAgo(7 * 24 * 60), limit: 500 }).map((e) => e.title.toLowerCase()),
-  );
+  // Don't re-announce a product group that already got an opportunity this week,
+  // even if Claude words the title differently (or in another language).
+  const recent = ctx.db.events({ types: ["opportunity"], since: minutesAgo(7 * 24 * 60), limit: 500 });
+  const recentTitles = new Set(recent.map((e) => e.title.toLowerCase()));
+  const recentProducts = new Set(recent.flatMap((e) => [e.productId, ...((e.detail.productIds as number[]) ?? [])]).filter((x) => x != null));
+  const alreadyAnnounced = (c: Candidate) => c.productIds.some((id) => recentProducts.has(id));
+  const candidates = ranked.filter((c) => !alreadyAnnounced(c));
+  if (!candidates.length) return { summary: `${ranked.length} candidates ranked, all already announced this week`, events: 0 };
 
   let picks: AiOpportunity[];
   if (ctx.brain.enabled) {
@@ -161,7 +166,7 @@ export async function runScout(ctx: AgentContext): Promise<AgentResult> {
   for (const pick of picks.slice(0, 3)) {
     const c = candidates[pick.candidate ?? 0] ?? candidates[0];
     const title = `Opportunity: ${pick.title}`;
-    if (recentTitles.has(title.toLowerCase())) continue;
+    if (recentTitles.has(title.toLowerCase()) || alreadyAnnounced(c)) continue;
     ctx.db.addEvent({
       type: "opportunity",
       severity: "good",
@@ -175,13 +180,14 @@ export async function runScout(ctx: AgentContext): Promise<AgentResult> {
         priceRange: [c.minPrice, c.maxPrice],
         currency: c.currency,
         signals: c.signals,
+        productIds: c.productIds,
         image: c.image ?? null,
       },
     });
     count++;
   }
   ctx.db.save();
-  return { summary: `${candidates.length} candidates ranked, ${count} new opportunit${count === 1 ? "y" : "ies"}`, events: count };
+  return { summary: `${ranked.length} candidates ranked, ${count} new opportunit${count === 1 ? "y" : "ies"}`, events: count };
 }
 
 function heuristicPicks(candidates: Candidate[]): AiOpportunity[] {

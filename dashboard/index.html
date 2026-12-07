@@ -587,7 +587,7 @@ async function loadActivity() {
   const list = await api(`/api/events?limit=200${state.typeFilter ? `&types=${state.typeFilter}` : ""}`);
   $("#activity-list").innerHTML = list.length ? list.map((e) => eventRow(e, false)).join("") : `<div class="empty">Nothing here yet.</div>`;
   const [logs, runs] = await Promise.all([api("/api/logs"), api("/api/runs")]);
-  const lines = logs.length ? logs : runs.slice().reverse().map((r) => `${new Date(r.ts).toLocaleString()}  Decision: ${r.decision}\n   ${r.ok ? "✓" : "✗"} ${r.summary}`);
+  const lines = logs.length ? logs.slice().reverse() : runs.map((r) => `${new Date(r.ts).toLocaleString()}  Decision: ${r.decision}\n   ${r.ok ? "✓" : "✗"} ${r.summary}`);
   $("#log").innerHTML = lines.length ? lines.map((l) => esc(l).replace(/(Decision: .*)/, '<span class="dec">$1</span>').replace(/(✓.*)/, '<span class="ok">$1</span>').replace(/(✗.*)/, '<span class="bad">$1</span>')).join("\n").replace(/\n/g, "<br>") : "The crew hasn't run yet.";
 }
 

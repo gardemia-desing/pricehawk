@@ -18,6 +18,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - Stock labels no longer wrap onto two lines.
+- A real price cut shown with a crossed-out price was wrongly flagged as a fake discount.
+- The Scout no longer announces the same product group twice in a week when Claude words it differently.
+- The crew log shows the newest runs first.
 - No more `DEP0190` deprecation warning on Windows with Node 24 when calling Claude Code.
 
 ## [0.1.0] - 2026-12-05

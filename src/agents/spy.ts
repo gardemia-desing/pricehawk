@@ -28,7 +28,9 @@ export function diffCatalog(db: Db, store: Store, snaps: ProductSnapshot[], opts
   for (const snap of snaps) {
     seen.add(snap.externalId);
     const old = before.get(snap.externalId);
-    const historyBefore = old ? db.history("p", old.id) : [];
+    // Copy: upsertProduct appends to the same array, and the fake-discount check must
+    // only look at prices seen *before* this snapshot.
+    const historyBefore = old ? [...db.history("p", old.id)] : [];
     const p = db.upsertProduct(store.id, snap, ts);
     const base = { storeId: store.id, productId: p.id };
     const cur = snap.currency || store.currency || "USD";
@@ -69,6 +71,7 @@ export function diffCatalog(db: Db, store: Store, snaps: ProductSnapshot[], opts
     }
 
     // Fake discount: a "was" price appears (or rises) but the price is not lower than it recently was.
+    // A real cut (price below everything seen in the last 30 days) is reported as a price drop only.
     const newCompare = snap.compareAt ?? null;
     if (newCompare && snap.price != null && (old.compareAt ?? 0) < newCompare) {
       const recent = historyBefore.filter((h) => h.ts >= minutesAgo(30 * 24 * 60) && h.price != null);
