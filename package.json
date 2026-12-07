@@ -1,6 +1,6 @@
 {
   "name": "pricehawk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source AI agent crew for e-commerce sellers: watches competitors, guards your margins and scouts winning products, running on your Claude plan.",
   "type": "module",
   "bin": {

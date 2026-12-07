@@ -16,9 +16,24 @@ export type BrainMode = "claude-code" | "api" | "off";
 const DEFAULT_API_MODEL = "claude-sonnet-5-5";
 const TIMEOUT_MS = 180_000;
 
+const IS_WIN = process.platform === "win32";
+
+/** Quote one argument for cmd.exe. Our arguments are fixed flags plus the model name. */
+const winQuote = (a: string) => (/^[\w.,:=\/-]+$/.test(a) ? a : `"${a.replace(/"/g, "")}"`);
+
+/**
+ * On Windows `claude` is often a .cmd shim, which Node can only start through a shell.
+ * Passing an args array together with `shell: true` is deprecated (DEP0190), so on Windows
+ * we build one quoted command line instead. The prompt itself always goes through stdin.
+ */
+function claudeCommand(args: string[]): [string, string[], { shell: boolean }] {
+  return IS_WIN ? [["claude", ...args].map(winQuote).join(" "), [], { shell: true }] : ["claude", args, { shell: false }];
+}
+
 export function hasClaudeCli(): boolean {
   try {
-    const r = spawnSync("claude", ["--version"], { encoding: "utf8", timeout: 15_000, shell: process.platform === "win32" });
+    const [cmd, argv, opt] = claudeCommand(["--version"]);
+    const r = spawnSync(cmd, argv, { encoding: "utf8", timeout: 15_000, ...opt });
     return r.status === 0;
   } catch {
     return false;
@@ -66,7 +81,8 @@ export class Brain {
     const args = ["-p", "--output-format", "json", "--no-session-persistence", "--disallowedTools", "Bash,Edit,Write,WebFetch,WebSearch"];
     if (this.settings.model) args.push("--model", this.settings.model);
     return new Promise((resolve, reject) => {
-      const child = spawn("claude", args, { stdio: ["pipe", "pipe", "pipe"], shell: process.platform === "win32" });
+      const [cmd, argv, opt] = claudeCommand(args);
+      const child = spawn(cmd, argv, { stdio: ["pipe", "pipe", "pipe"], ...opt });
       let out = "";
       let err = "";
       const timer = setTimeout(() => {

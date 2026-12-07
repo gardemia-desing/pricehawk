@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
 ### Added
 - First-run setup in the dashboard: niche, competitors, products and Claude status in four steps, plus a Setup button for later changes.
 - One-line installers for Windows (`install.ps1`, adds a desktop shortcut) and macOS/Linux (`install.sh`).
@@ -16,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 - Stock labels no longer wrap onto two lines.
+- No more `DEP0190` deprecation warning on Windows with Node 24 when calling Claude Code.
 
 ## [0.1.0] - 2026-12-05
 
@@ -26,5 +29,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Adapters: Shopify, any store with schema.org product data, AliExpress (experimental), Amazon (experimental).
 - CLI: `demo`, `setup`, `run`, `add-store`, `watch`, `watchlist`, `margin`, `check`, `scout`, `brief`, `config`, `doctor`.
 
-[Unreleased]: https://github.com/st9ven/pricehawk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/st9ven/pricehawk/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/st9ven/pricehawk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/st9ven/pricehawk/releases/tag/v0.1.0
