@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-06
+
 ### Changed
 - Only one Pricehawk runs per data folder. Starting it again opens the one already running, and `check`, `add-store`, `watch` hand their work to it, so two windows can no longer overwrite each other's data.
 - `demo` picks the next free port when 5555 is taken.
@@ -41,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Adapters: Shopify, any store with schema.org product data, AliExpress (experimental), Amazon (experimental).
 - CLI: `demo`, `setup`, `run`, `add-store`, `watch`, `watchlist`, `margin`, `check`, `scout`, `brief`, `config`, `doctor`.
 
-[Unreleased]: https://github.com/st9ven/pricehawk/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/st9ven/pricehawk/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/st9ven/pricehawk/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/st9ven/pricehawk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/st9ven/pricehawk/releases/tag/v0.1.0
